@@ -16,8 +16,12 @@
 
     <section class="panel" aria-labelledby="question-label">
       <label id="question-label" for="question">把你的问题交给命运</label>
-      <textarea id="question" aria-keyshortcuts="Control+Enter Meta+Enter" aria-describedby="shortcut" rows="3" maxlength="140" placeholder="例如：今晚要不要点第二份薯条？"></textarea>
-      <p id="shortcut" class="hint">按 Ctrl 或 ⌘ 加回车键也能抛硬币。</p>
+      <textarea id="question" aria-keyshortcuts="Control+Enter Meta+Enter" aria-describedby="shortcut count warning" rows="3" autocomplete="off" placeholder="例如：今晚要不要点第二份薯条？"></textarea>
+      <div class="prompt-meta">
+        <p id="shortcut" class="hint">按 Ctrl 或 ⌘ 加回车键也能抛硬币。</p>
+        <span class="hint" id="count">0 / 140</span>
+      </div>
+      <p class="warning" id="warning" role="status"></p>
       <div class="controls">
         <label for="tone">回答气质
           <select id="tone">
@@ -28,6 +32,11 @@
         </label>
         <button id="flip" class="primary" type="button"><span aria-hidden="true">✦</span> 抛出命运</button>
       </div>
+      <div class="draft-actions">
+        <button id="undoRecall" type="button" class="quiet" hidden>恢复之前的输入</button>
+        <button id="resetPage" type="button" class="quiet">清空本页</button>
+      </div>
+      <p class="hint" id="notice" role="status"></p>
     </section>
 
     <section class="oracle-layout">
@@ -37,7 +46,8 @@
         <div id="subresult" class="subresult">输入问题后点击按钮，命运会认真地乱讲。</div>
       </div>
       <aside class="panel history-panel">
-        <div class="section-heading"><h2>近期判词</h2><button id="clearHistory" class="quiet" type="button" disabled>清空</button></div>
+        <div class="section-heading"><h2>近期判词</h2><button id="clearHistory" class="quiet" type="button" disabled>清除记录</button></div>
+        <p class="hint">保留最近 5 条。展开可重读判词、取回问题和回答气质。</p>
         <ol id="history" class="history"><li class="empty">还没有判词，先抛一次吧。</li></ol>
       </aside>
     </section>

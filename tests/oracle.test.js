@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { VERDICT_CAP, PROMPT_MAX, verdicts, pick, truncatePrompt, pushHistory } = require('../oracle.js');
+const { VERDICT_CAP, PROMPT_MAX, QUESTION_LIMIT, questionSize, createReading, verdicts, pick, truncatePrompt, pushHistory } = require('../oracle.js');
 
 test('判词表覆盖三种气质与是/否两侧', () => {
   assert.deepStrictEqual(Object.keys(verdicts), ['absurd', 'kind', 'serious']);
@@ -98,7 +98,8 @@ test('按页面顺序加载经典脚本后可以抛出硬币', () => {
     return nodes.get(selector);
   }
   const context = vm.createContext({ document: { querySelector: node, createElement: tag => ({
-    tag, children: [], append(...items) { this.children.push(...items); }
+    tag, children: [], addEventListener(event, handler) { this[event] = handler; },
+    append(...items) { this.children.push(...items); }
   }) } });
   vm.runInContext('window = globalThis', context);
   const html = readFileSync(join(root, 'index.html'), 'utf8');
@@ -132,4 +133,44 @@ test('按页面顺序加载经典脚本后可以抛出硬币', () => {
   assert.strictEqual(list.children[0].className, 'empty');
   assert.strictEqual(node('#clearHistory').disabled, true);
   assert.strictEqual(node('#question').focused, true);
+});
+
+test('完整字素计数，超过 140 字后停止计数', () => {
+  assert.strictEqual(QUESTION_LIMIT, 140);
+  const text = '🧑🏿‍🚀e\u0301'.repeat(70);
+  assert.deepStrictEqual(questionSize(text), { length: 140, tooLong: false });
+  assert.deepStrictEqual(questionSize(text + '。'), { length: 141, tooLong: true });
+  assert.deepStrictEqual(questionSize('国'.repeat(100000)), { length: 141, tooLong: true });
+  assert.strictEqual(truncatePrompt(text, 1), '🧑🏿‍🚀…');
+});
+
+test('随机数只决定正反面和对应气质的判词', () => {
+  for (const tone of Object.keys(verdicts)) {
+    for (const [r, side] of [[0, 'no'], [0.499, 'no'], [0.5, 'yes'], [0.999, 'yes']]) {
+      for (const [next, index] of [[0, 0], [0.999, 2]]) {
+        const values = [r, next];
+        const actual = createReading('  取回\n完整输入  ', tone, () => values.shift());
+        assert.deepStrictEqual(actual, {
+          input: '  取回\n完整输入  ', prompt: '取回\n完整输入', tone, side, verdict: verdicts[tone][side][index]
+        });
+        assert.strictEqual(values.length, 0);
+      }
+    }
+  }
+});
+
+test('空白输入可回填原文，未知气质使用温柔鼓励', () => {
+  const reading = createReading('  ', 'missing', () => 0);
+  assert.strictEqual(reading.input, '  ');
+  assert.strictEqual(reading.prompt, '一个还没说出口的问题');
+  assert.strictEqual(reading.tone, 'kind');
+  assert.strictEqual(reading.verdict, verdicts.kind.no[0]);
+});
+
+test('过长或无效输入不会抽取判词', () => {
+  const never = () => assert.fail('invalid input consumed a draw');
+  for (const input of [null, undefined, '😀'.repeat(141)]) {
+    assert.strictEqual(createReading(input, 'kind', never), null);
+  }
+  assert.ok(createReading('😀'.repeat(140), 'absurd'));
 });

@@ -7,3 +7,25 @@
 .history details p { padding-left: .75rem; border-left: 3px solid #ffc857; }
 .quiet:disabled { color: #6b7280; cursor: default; }
 .primary { background: #ad4518; }
+
+.prompt-meta, .draft-actions, .reading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+#count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#resetPage { margin-left: auto; }
+.draft-actions { margin-top: .5rem; }
+.quiet { min-height: 44px; font-size: .9rem; color: #984115; }
+.quiet:enabled:hover { text-decoration: underline; text-underline-offset: .2em; }
+.quiet:disabled, .empty { color: #59616e; }
+.warning { color: #a53312; margin: 8px 0; font-size: .9rem; }
+.warning:empty, #notice:empty { display: none; }
+textarea[aria-invalid="true"] { border-color: #a53312; }
+.primary:disabled { cursor: default; color: #fff; background: #65646b; }
+.history summary { padding: .35rem .15rem; white-space: pre-wrap; }
+.reading-actions { margin-top: .4rem; color: #59616e; font-size: .85rem; }
+.coin-stage, .history-panel, .controls label { min-width: 0; }
+.section-heading { flex-wrap: wrap; gap: 4px 12px; }

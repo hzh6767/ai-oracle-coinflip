@@ -1,5 +1,6 @@
 const VERDICT_CAP = 5;
 const PROMPT_MAX = 54;
+const QUESTION_LIMIT = 140;
 
 const verdicts = {
   absurd: {
@@ -24,21 +25,50 @@ const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter
   ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
   : null;
 
-function graphemes(text) {
-  if (segmenter) return Array.from(segmenter.segment(text), (part) => part.segment);
-  return Array.from(text);
+function* characters(text) {
+  if (segmenter) {
+    for (const item of segmenter.segment(text)) yield item.segment;
+  } else yield* text;
+}
+
+function questionSize(text) {
+  let length = 0;
+  for (const unit of characters(text)) {
+    if (++length > QUESTION_LIMIT) return { length, tooLong: true };
+  }
+  return { length, tooLong: false };
 }
 
 function truncatePrompt(text, max = PROMPT_MAX) {
-  const chars = graphemes(text);
-  return chars.length > max ? `${chars.slice(0, max).join('')}…` : text;
+  let length = 0;
+  let end = 0;
+  for (const unit of characters(text)) {
+    if (++length > max) return text.slice(0, end) + '…';
+    end += unit.length;
+  }
+  return text;
+}
+
+// Keep the typed question distinct from the fallback shown for an empty one.
+function createReading(input, requestedTone, random = Math.random) {
+  if (typeof input !== 'string' || questionSize(input).tooLong) return null;
+  const tone = Object.prototype.hasOwnProperty.call(verdicts, requestedTone) ? requestedTone : 'kind';
+  const prompt = input.trim() || '一个还没说出口的问题';
+  const side = random() >= 0.5 ? 'yes' : 'no';
+  return {
+    input, prompt, tone, side,
+    verdict: pick(verdicts[tone][side], random)
+  };
 }
 
 function pushHistory(items, text, cap = VERDICT_CAP) {
   return [text, ...items].slice(0, cap);
 }
 
-const oracle = { VERDICT_CAP, PROMPT_MAX, verdicts, pick, truncatePrompt, pushHistory };
+const oracle = {
+  VERDICT_CAP, PROMPT_MAX, QUESTION_LIMIT, verdicts, pick,
+  truncatePrompt, pushHistory, questionSize, createReading
+};
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = oracle;
