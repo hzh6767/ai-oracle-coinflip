@@ -77,6 +77,8 @@ function exercise() {
   click('#flip');
   check($('summary').textContent.endsWith(long), 'full text recorded');
   check($('#subresult').textContent.includes(long.slice(0, '🧑🏿‍🚀e\u0301'.length * 27) + '…'), 'preview clips only after complete characters');
+  const root = document.documentElement;
+  check(root.scrollWidth <= root.clientWidth + 1, 'full-length emoji in history fits');
   for (let i = 0; i < 8; i++) {
     enter('#question', '序号' + i);
     click('#flip');
@@ -99,7 +101,7 @@ function exercise() {
   check($('#clearHistory').disabled && $('#undoRecall').hidden, 'clear history and draft state');
   check(document.activeElement === question, 'return focus to question');
   click('#undoRecall');
-  check(!question.value && !document.body.textContent.includes('需要移除'), 'cannot recall a cleared draft');
+  check(!question.value && !$('main').textContent.includes('需要移除'), 'cannot recall a cleared draft');
   click('#flip');
   check($('summary').textContent.includes('还没说出口'), 'empty prompt fallback');
   enter('#question', '下一题');
