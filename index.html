@@ -16,7 +16,8 @@
 
     <section class="panel" aria-labelledby="question-label">
       <label id="question-label" for="question">把你的问题交给命运</label>
-      <textarea id="question" rows="3" maxlength="140" placeholder="例如：今晚要不要点第二份薯条？"></textarea>
+      <textarea id="question" aria-keyshortcuts="Control+Enter Meta+Enter" aria-describedby="shortcut" rows="3" maxlength="140" placeholder="例如：今晚要不要点第二份薯条？"></textarea>
+      <p id="shortcut" class="hint">按 Ctrl 或 ⌘ 加回车键也能抛硬币。</p>
       <div class="controls">
         <label for="tone">回答气质
           <select id="tone">
@@ -36,7 +37,7 @@
         <div id="subresult" class="subresult">输入问题后点击按钮，命运会认真地乱讲。</div>
       </div>
       <aside class="panel history-panel">
-        <div class="section-heading"><h2>近期判词</h2><button id="clearHistory" class="quiet" type="button">清空</button></div>
+        <div class="section-heading"><h2>近期判词</h2><button id="clearHistory" class="quiet" type="button" disabled>清空</button></div>
         <ol id="history" class="history"><li class="empty">还没有判词，先抛一次吧。</li></ol>
       </aside>
     </section>

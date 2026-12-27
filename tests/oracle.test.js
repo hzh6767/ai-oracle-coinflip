@@ -90,11 +90,16 @@ test('按页面顺序加载经典脚本后可以抛出硬币', () => {
       setAttribute() {},
       querySelector() { return null; },
       children: [],
-      prepend(item) { this.children.unshift(item); }
+      prepend(item) { this.children.unshift(item); },
+      get lastElementChild() { return { remove: () => this.children.pop() }; },
+      replaceChildren(...items) { this.children = items; },
+      focus() { this.focused = true; }
     });
     return nodes.get(selector);
   }
-  const context = vm.createContext({ document: { querySelector: node, createElement: () => ({}) } });
+  const context = vm.createContext({ document: { querySelector: node, createElement: tag => ({
+    tag, children: [], append(...items) { this.children.push(...items); }
+  }) } });
   vm.runInContext('window = globalThis', context);
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   for (const [, src] of html.matchAll(/<script src="([^"]+)"><\/script>/g)) {
@@ -105,5 +110,26 @@ test('按页面顺序加载经典脚本后可以抛出硬币', () => {
   node('#flip').click();
   assert.match(node('#coin').textContent, /^(YES|NO)$/);
   assert.ok(node('#result').textContent);
-  assert.match(node('#history').children[0].textContent, /测试问题/);
+  const list = node('#history');
+  const entry = list.children[0].children[0];
+  assert.strictEqual(entry.tag, 'details');
+  assert.match(entry.children[0].textContent, /测试问题/);
+  assert.strictEqual(entry.children[1].textContent, node('#result').textContent);
+  assert.strictEqual(node('#clearHistory').disabled, false);
+  const shortcut = { key: 'Enter', metaKey: true, preventDefault() {} };
+  for (const ignore of [{repeat: true}, {isComposing: true}, {metaKey: false}]) {
+    node('#question').keydown({...shortcut, ...ignore});
+  }
+  assert.strictEqual(list.children.length, 1);
+  for (let i = 0; i < VERDICT_CAP + 2; i++) {
+    node('#question').value = '新问题' + i;
+    node('#question').keydown(shortcut);
+  }
+  assert.strictEqual(list.children.length, VERDICT_CAP);
+  assert.ok(list.children[0].children[0].children[0].textContent.endsWith('新问题' + (VERDICT_CAP + 1)));
+  node('#clearHistory').click();
+  assert.strictEqual(list.children.length, 1);
+  assert.strictEqual(list.children[0].className, 'empty');
+  assert.strictEqual(node('#clearHistory').disabled, true);
+  assert.strictEqual(node('#question').focused, true);
 });
